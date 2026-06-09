@@ -5,11 +5,6 @@ type AutomatonNode = {
   transitions: Partial<Record<Alphabet, AutomatonNode>>
 }
 
-type CanonicalNode = {
-  node: AutomatonNode
-  signature: string
-}
-
 const alphabetSet = new Set<Alphabet>(alphabet)
 
 const createNode = (): AutomatonNode => ({
@@ -47,57 +42,6 @@ const buildAutomatonGraph = (words: Iterable<string>) => {
   return root
 }
 
-const getCanonicalNode = (
-  node: AutomatonNode,
-  memo: WeakMap<AutomatonNode, CanonicalNode>,
-  canonicalBySignature: Map<string, AutomatonNode>,
-): CanonicalNode => {
-  const cached = memo.get(node)
-
-  if (cached) {
-    return cached
-  }
-
-  const transitions: Array<[Alphabet, CanonicalNode]> = []
-
-  for (const letter of alphabet) {
-    const childNode = node.transitions[letter]
-
-    if (childNode) {
-      transitions.push([letter, getCanonicalNode(childNode, memo, canonicalBySignature)])
-    }
-  }
-
-  const signature = [node.terminal ? "1" : "0", ...transitions.map(([letter, result]) => `${letter}:${result.signature}`)].join("|")
-  const existingNode = canonicalBySignature.get(signature)
-
-  if (existingNode) {
-    const result = { node: existingNode, signature }
-    memo.set(node, result)
-    return result
-  }
-
-  const canonicalNode = createNode()
-  canonicalNode.terminal = node.terminal
-
-  for (const [letter, result] of transitions) {
-    canonicalNode.transitions[letter] = result.node
-  }
-
-  canonicalBySignature.set(signature, canonicalNode)
-
-  const result = { node: canonicalNode, signature }
-  memo.set(node, result)
-  return result
-}
-
-const minimizeAutomatonGraph = (root: AutomatonNode) => {
-  const memo = new WeakMap<AutomatonNode, CanonicalNode>()
-  const canonicalBySignature = new Map<string, AutomatonNode>()
-
-  return getCanonicalNode(root, memo, canonicalBySignature).node
-}
-
 const indexAutomatonNodes = (root: AutomatonNode) => {
   const nodeToStateId = new WeakMap<AutomatonNode, StateTransitionKey>()
   const orderedNodes: AutomatonNode[] = []
@@ -126,7 +70,7 @@ const indexAutomatonNodes = (root: AutomatonNode) => {
   return { nodeToStateId, orderedNodes }
 }
 
-const mapNodesToStates = (root: AutomatonNode, minimal: boolean): Automaton => {
+const mapNodesToStates = (root: AutomatonNode): Automaton => {
   const { nodeToStateId, orderedNodes } = indexAutomatonNodes(root)
 
   const states: AutomatonState[] = orderedNodes.map((node) => {
@@ -155,15 +99,42 @@ const mapNodesToStates = (root: AutomatonNode, minimal: boolean): Automaton => {
   })
 
   return {
-    minimal,
     initialState: "q0",
     states,
   }
 }
 
-export const buildFiniteAutomaton = (words: Iterable<string>, minimal = false): Automaton => {
+export const buildFiniteAutomaton = (words: Iterable<string>): Automaton => {
   const automatonGraph = buildAutomatonGraph(words)
-  const normalizedGraph = minimal ? minimizeAutomatonGraph(automatonGraph) : automatonGraph
 
-  return mapNodesToStates(normalizedGraph, minimal)
+  return mapNodesToStates(automatonGraph)
+}
+
+export const validateWordWithAutomaton = (automaton: Automaton, word: string) => {
+  const stateById = new Map(automaton.states.map((state) => [state.id, state]))
+  let currentState = stateById.get(automaton.initialState)
+
+  if (!currentState) {
+    return false
+  }
+
+  for (const letter of Array.from(word)) {
+    if (!isAlphabetLetter(letter)) {
+      return false
+    }
+
+    const nextStateId = currentState.transitions[letter]
+
+    if (!nextStateId) {
+      return false
+    }
+
+    currentState = stateById.get(nextStateId)
+
+    if (!currentState) {
+      return false
+    }
+  }
+
+  return currentState.accepting
 }

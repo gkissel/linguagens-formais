@@ -1,16 +1,17 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { buildFiniteAutomaton } from "./automaton"
-import { FiniteAutomateContext, type FiniteAutomateContextValue } from "./store"
+import { FiniteAutomateContext, type FiniteAutomateContextValue, type WalkState } from "./store"
 
-export function FiniteAutomateProvider({
-  children,
-  initialMinimal = false,
-}: {
-  children: ReactNode
-  initialMinimal?: boolean
-}) {
+const EMPTY_WALK: WalkState = {
+  currentStateId: null,
+  steps: [],
+  word: "",
+  validationResult: null,
+}
+
+export function FiniteAutomateProvider({ children }: { children: ReactNode }) {
   const [dictionary, setDictionary] = useState<Set<string>>(() => new Set())
-  const [minimal, setMinimal] = useState(initialMinimal)
+  const [walkState, setWalkState] = useState<WalkState>(EMPTY_WALK)
 
   const addWordToDictionary = useCallback((word: string) => {
     setDictionary((currentDictionary) => {
@@ -28,20 +29,16 @@ export function FiniteAutomateProvider({
     })
   }, [])
 
-  const toggleMinimal = useCallback(() => {
-    setMinimal((current) => !current)
-  }, [])
-
-  const automaton = useMemo(() => buildFiniteAutomaton(dictionary, minimal), [dictionary, minimal])
+  const automaton = useMemo(() => buildFiniteAutomaton(dictionary), [dictionary])
 
   const value = useMemo<FiniteAutomateContextValue>(
     () => ({
       dictionary: { data: dictionary, addWordToDictionary, removeWordFromDictionary },
       automaton,
-      minimal,
-      toggleMinimal,
+      walkState,
+      setWalkState,
     }),
-    [dictionary, addWordToDictionary, removeWordFromDictionary, automaton, minimal, toggleMinimal],
+    [dictionary, addWordToDictionary, removeWordFromDictionary, automaton, walkState],
   )
 
   return <FiniteAutomateContext.Provider value={value}>{children}</FiniteAutomateContext.Provider>

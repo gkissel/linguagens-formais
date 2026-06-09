@@ -1,5 +1,19 @@
 import { createContext } from "react"
-import type { Automaton } from "./types"
+import type { Automaton, StateTransitionKey } from "./types"
+
+export type WalkStep = {
+  letter: string
+  fromState: StateTransitionKey
+  toState: StateTransitionKey | null
+  isValid: boolean
+}
+
+export type WalkState = {
+  currentStateId: StateTransitionKey | null
+  steps: WalkStep[]
+  word: string
+  validationResult: "valid" | "invalid" | null
+}
 
 export type FiniteAutomateContextValue = {
   dictionary: {
@@ -8,8 +22,8 @@ export type FiniteAutomateContextValue = {
     removeWordFromDictionary: (word: string) => void
   }
   automaton: Automaton
-  minimal: boolean
-  toggleMinimal: () => void
+  walkState: WalkState
+  setWalkState: (state: WalkState) => void
 }
 
 export const FiniteAutomateContext = createContext<FiniteAutomateContextValue | null>(null)

@@ -19,7 +19,6 @@ export type AutomatonState = {
 }
 
 export type Automaton = {
-  minimal: boolean
   initialState: StateTransitionKey
   states: AutomatonState[]
 }
