@@ -27,10 +27,6 @@ export default function DictionaryPanel() {
               <h1 className="mt-2 text-3xl font-semibold tracking-tight text-neutral-50">
                 Gerenciador de palavras
               </h1>
-              <p className="mt-3 max-w-md text-sm leading-6 text-neutral-400">
-                Adicione palavras ao dicionário, valide entradas em tempo real e mantenha a interface limpa,
-                simples e fácil de entender.
-              </p>
             </div>
 
             <button
