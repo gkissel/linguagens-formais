@@ -5,7 +5,7 @@ import type { WalkStep } from "../finite-automate/store"
 import { normalizeWord } from "../finite-automate/utils"
 
 export default function WordValidationSection() {
-  const { automaton, walkState, setWalkState } = useFiniteAutomate()
+  const { automaton, walkState, setWalkState, validationHistory, registerValidationResult } = useFiniteAutomate()
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleChange = useCallback(
@@ -78,12 +78,18 @@ export default function WordValidationSection() {
     const finalStateIsAccepting =
       allTransitionsValid &&
       automaton.states.some((s) => s.id === walkState.currentStateId && s.accepting)
+    const result = allTransitionsValid && finalStateIsAccepting ? "valid" : "invalid"
 
     setWalkState({
       ...walkState,
-      validationResult: allTransitionsValid && finalStateIsAccepting ? "valid" : "invalid",
+      validationResult: result,
     })
-  }, [walkState, automaton, setWalkState])
+
+    registerValidationResult({
+      word: walkState.word,
+      result,
+    })
+  }, [walkState, automaton, setWalkState, registerValidationResult])
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -168,6 +174,37 @@ export default function WordValidationSection() {
           confirmar a validação.
         </p>
       )}
+
+      <div className="space-y-3 border-t border-neutral-800 pt-4">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-xs uppercase tracking-[0.25em] text-neutral-500">Histórico recente</p>
+          <span className="text-xs uppercase tracking-[0.25em] text-neutral-500">
+            {validationHistory.length} item{validationHistory.length === 1 ? "" : "s"}
+          </span>
+        </div>
+
+        {validationHistory.length === 0 ? (
+          <p className="text-sm text-neutral-500">Nenhuma validação foi feita ainda.</p>
+        ) : (
+          <ul className="space-y-2">
+            {validationHistory.map((item, index) => (
+              <li
+                key={`${item.word}-${index}`}
+                className={`flex items-center justify-between gap-4 border px-3 py-2 text-sm ${
+                  item.result === "valid"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                    : "border-rose-500/30 bg-rose-500/10 text-rose-200"
+                }`}
+              >
+                <span className="font-mono">{item.word}</span>
+                <span className="text-xs uppercase tracking-[0.25em]">
+                  {item.result === "valid" ? "válida" : "inválida"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }

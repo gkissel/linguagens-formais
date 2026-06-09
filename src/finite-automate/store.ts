@@ -15,6 +15,11 @@ export type WalkState = {
   validationResult: "valid" | "invalid" | null
 }
 
+export type ValidationHistoryItem = {
+  word: string
+  result: "valid" | "invalid"
+}
+
 export type FiniteAutomateContextValue = {
   dictionary: {
     data: Set<string>
@@ -24,6 +29,9 @@ export type FiniteAutomateContextValue = {
   automaton: Automaton
   walkState: WalkState
   setWalkState: (state: WalkState) => void
+  validationHistory: ValidationHistoryItem[]
+  registerValidationResult: (item: ValidationHistoryItem) => void
+  resetAll: () => void
 }
 
 export const FiniteAutomateContext = createContext<FiniteAutomateContextValue | null>(null)
